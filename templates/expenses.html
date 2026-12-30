@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Expenses | Personal Finance Tracker{% endblock %}
+{% block nav_expenses %}active{% endblock %}
+{% block page_title %}Expense Management{% endblock %}
+
+{% block content %}
+<!-- Summary Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card-surface p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted-custom small">Total Expenses</div>
+                    <div class="fs-4 fw-bold text-danger mt-1">₹{{ total_expenses|floatformat:2 }}</div>
+                </div>
+                <div class="rounded-3 bg-danger bg-opacity-10 text-danger p-2 fs-4">
+                    <i class="bi bi-credit-card"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-surface p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted-custom small">This Month</div>
+                    <div class="fs-4 fw-bold text-primary mt-1">₹{{ monthly_expenses|floatformat:2 }}</div>
+                </div>
+                <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-2 fs-4">
+                    <i class="bi bi-calendar-event"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-surface p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted-custom small">Total Entries</div>
+                    <div class="fs-4 fw-bold mt-1">{{ expense_count }}</div>
+                </div>
+                <div class="rounded-3 bg-secondary bg-opacity-10 text-secondary p-2 fs-4">
+                    <i class="bi bi-receipt-cutoff"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Add Expense Form -->
+    <div class="col-lg-4">
+        <div class="card-surface p-4">
+            <h5 class="fw-bold mb-3">
+                <i class="bi bi-plus-circle text-danger me-1"></i> Add Expense
+            </h5>
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="{{ form.category.id_for_label }}" class="form-label">Category</label>
+                    {{ form.category }}
+                    {% if form.category.errors %}
+                        <div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.amount.id_for_label }}" class="form-label">Amount (₹)</label>
+                    {{ form.amount }}
+                    {% if form.amount.errors %}
+                        <div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.date.id_for_label }}" class="form-label">Date</label>
+                    {{ form.date }}
+                    {% if form.date.errors %}
+                        <div class="text-danger small mt-1">{{ form.date.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold">
+                    <i class="bi bi-check2-circle me-1"></i> Save Expense
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Expense List Table -->
+    <div class="col-lg-8">
+        <div class="card-surface p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0">Expense History</h5>
+                <form method="get" class="d-flex gap-2">
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="Search note...">
+                    <select name="category" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">All Categories</option>
+                        {% for cat in expense_categories %}
+                            <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </form>
+            </div>
+
+            {% if expenses %}
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Description</th>
+                                <th class="text-end">Amount</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in expenses %}
+                                <tr>
+                                    <td class="text-nowrap">{{ item.date|date:"d M Y" }}</td>
+                                    <td>
+                                        <span class="badge bg-danger bg-opacity-10 text-danger fw-medium px-2 py-1">
+                                            <i class="bi {{ item.category.icon }} me-1"></i>{{ item.category.name }}
+                                        </span>
+                                    </td>
+                                    <td class="text-muted-custom">{{ item.description|default:"—" }}</td>
+                                    <td class="text-end fw-semibold text-danger text-nowrap">-₹{{ item.amount|floatformat:2 }}</td>
+                                    <td class="text-end text-nowrap">
+                                        <a href="{% url 'finance:expense_edit' item.pk %}" class="btn btn-sm btn-outline-primary me-1" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form method="post" action="{% url 'finance:expense_delete' item.pk %}" class="d-inline" onsubmit="return confirm('Delete this expense entry?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5 text-muted-custom">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    No expense records yet. Add your first expense using the form on the left!
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+# Core Framework
+Django>=5.2,<6.0
+
+# MySQL 8.4 Database Driver
+# PyMySQL works smoothly on Windows without needing C++ build tools.
+# cryptography is required for MySQL 8.4 caching_sha2_password auth.
+PyMySQL>=1.1.1
+cryptography>=44.0.0
+
+# Environment Variables
+python-dotenv>=1.0.1
+
+# Production Deployment
+whitenoise>=6.7.0
+gunicorn>=23.0.0
